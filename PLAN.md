@@ -12,23 +12,39 @@ is off. A practice session goes: tune, warm up on scales, play songs.
 - Phrases are written ahead of time, a few per issue, with blanks
   (for example the note name). No AI model in the app.
 
-## Already in v0.7
+## Already in the app
 - Metronome with quiet bars, count-in and an optional tempo ladder
 - After Stop: timing feedback (rushing, slowing, ahead or behind), spoken aloud
 - For scales: a count of notes in tune (not which notes were off)
-- Weekly practice days and minutes, plus a log in parent settings
+- A log of the last 500 takes, on the device only
 
 ## Chunks, in order
 
-### 1. Tuner
-A simple tuner for the start of practice: play an open string (C, G, D, A),
-see whether it is flat, sharp or good.
-- Reuse the pitch detection inside `analyze()`, but run it live.
-- Test: tune all four strings and compare with a tuner you trust.
+### 1. Tuner (done, v0.8, tested on the iPad)
+A Tune button under Start. Viola open strings (C, G, D, A), A = 440.
+- To change: `STRINGS` and `IN_TUNE` (8 cents) in index.html.
 
-### 2. Streak
-A small "Day 5 of practice" line, using the log the app already keeps.
-- Test: practise on two days in a row and check the count.
+### 2. Weekly goal (v0.10; replaces the streak idea)
+Nothing resets. The screen shows the days practiced in the last 7 days
+(today and the 6 before) against a goal of 4, with one message:
+
+| Share of goal | Days, at goal 4 | Message |
+|---|---|---|
+| 75% or more | 3 or more | You inspire me! |
+| 50% or more | 2 | Great work this week. |
+| Above 0 | 1 | Just one more day! |
+| 0 | 0 | Try for 2 days this week. |
+| Never practiced | | Welcome! |
+
+A day counts if it has at least one take of 15 seconds or more. Tuning alone
+does not count.
+
+**If it doesn't work**
+- Goal too easy or hard: change "Practice days per week" in parent settings.
+- Wording or bands: edit `weekMessage()` in index.html.
+- What counts as a day, or the 7-day window: edit `renderWeek()`.
+- Back to the old line (days and minutes): revert the v0.10 commit.
+- Watch for: does it motivate, or does the player ignore it?
 
 ### 3. Long pauses
 Notice long silences and mention them, without scolding.
@@ -52,13 +68,10 @@ and a way back to the standard tempo.
 - Test: play a song slow, then at standard tempo.
 
 ## Decide before building
-- `Claude.md` keeps the practice screen to one button, the result and the weekly
-  line. The tuner and the slow-down setting each need a new control: where?
-- The tuner gives feedback while playing, unlike the rest of the app. OK?
+- The slow-down setting needs a control on the practice screen: where?
 - Tune to the app's current equal-tempered pitches (A = 440), or in pure
   fifths as many string teachers do?
 - What counts as a "long" pause?
-- Does the streak reset after one missed day?
 - Which other instruments should it support, if any?
 
 ## Parked

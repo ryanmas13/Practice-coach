@@ -14,8 +14,8 @@ scales). It runs on an iPad from GitHub Pages, locked with Guided Access.
 
 ## Rules for the app
 - Everything stays in one file, index.html, as much as possible. No external libraries without my permission and prior explanation of why its needed.
-- Keep the practice screen minimal: one Start/Stop button, the result,
-  and the weekly practice line. Settings stay behind the grown-ups question.
+- Keep the practice screen minimal: one Start/Stop button, a small Tune
+  button, the result, and the weekly goal line (see PLAN.md, chunk 2). Settings stay behind the grown-ups question.
 - Audio never leaves the device.
 - Bump the version label in the bottom-left corner (e.g. v0.6 -> v0.7)
   with every change.

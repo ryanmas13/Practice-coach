@@ -12,6 +12,10 @@ scales). It runs on an iPad from GitHub Pages, locked with Guided Access.
 - Keep each change small and focused on one feature.
 - After editing, summarize what changed and why, in a few sentences.
 
+## Testing
+- Every new or changed feature updates TESTING.md and tests/check.py.
+- Run `python3 tests/check.py` before merging into main.
+
 ## Rules for the app
 - Everything stays in one file, index.html, as much as possible. No external libraries without my permission and prior explanation of why its needed.
 - Keep the practice screen minimal: one Start/Stop button, a small Tune

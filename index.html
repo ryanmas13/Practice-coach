@@ -42,6 +42,16 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800;letter-spacing:.2px}
 #gate.show{display:flex}
 .gbox{background:var(--card);border-radius:20px;padding:24px;text-align:center;max-width:380px;width:100%;user-select:text;-webkit-user-select:text}
 #panel{z-index:10}
+/* tuner */
+#tuneBtn{font-size:18px;min-width:160px}
+#tuner{position:fixed;inset:0;z-index:8;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 20px;text-align:center}
+#tuner.show{display:flex}
+#tString{font-size:120px;font-weight:800;line-height:1;min-height:1em}
+#tMeter{position:relative;width:min(80vw,420px);height:56px;border-radius:14px;background:var(--card)}
+#tMeter::after{content:'';position:absolute;left:50%;top:-8px;bottom:-8px;width:4px;margin-left:-2px;background:var(--muted)}
+#tMark{position:absolute;top:8px;left:50%;width:40px;height:40px;margin-left:-20px;border-radius:50%;display:none;z-index:1}
+#tMsg{font-size:26px;font-weight:800;min-height:1.5em}
+
 /* parent panel */
 #panel{position:fixed;inset:0;background:#1c130e;overflow-y:auto;display:none;padding:22px 18px 60px;user-select:text;-webkit-user-select:text}
 #panel.show{display:block}
@@ -71,12 +81,21 @@ td:first-child,th:first-child{text-align:left}
   <div id="tempoLine"></div>
   <div id="count"></div>
   <button id="big" aria-label="Start or stop"><span id="bigLabel">Start</span><span id="lamp"></span></button>
+  <button class="btn ghost" id="tuneBtn">Tune</button>
   <div id="status">Press Start, then play with the beat.</div>
   <div id="result"><div id="dot"></div><div><div id="resText"></div><div id="resSmall"></div></div></div>
   <div id="week"></div>
   <div id="diag" style="color:var(--muted);font-size:13px;max-width:560px"></div>
 </main>
 <button id="gear" aria-label="Parent settings">⚙</button>
+<div id="tuner">
+  <div style="color:var(--muted)">Play one open string: C, G, D or A</div>
+  <div id="tString"></div>
+  <div id="tMeter"><div id="tMark"></div></div>
+  <div style="display:flex;justify-content:space-between;width:min(80vw,420px);color:var(--muted)"><span>flat</span><span>sharp</span></div>
+  <div id="tMsg"></div>
+  <button class="btn" id="tDone">Done tuning</button>
+</div>
 <div id="gate"><div class="gbox">
   <div id="gateQ" style="font-size:20px;font-weight:700"></div>
   <input id="gateIn" type="number" inputmode="numeric" style="width:140px;margin:14px 0;font-size:22px;text-align:center">
@@ -220,6 +239,19 @@ $('big').addEventListener('click', async () => {
   if(busy) return;
   if(!sched) await startPractice(); else stopPractice();
 });
+async function micError(e){
+  const why = e && e.name === 'Insecure'
+    ? 'The microphone only works when this page is opened from a web address (http://localhost:8000 or the GitHub Pages link), not as a file.'
+    : e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')
+      ? 'The microphone is blocked. Allow it for this site in the browser, and for the browser in the device settings.'
+      : e && e.name === 'NotFoundError' ? 'No microphone was found.'
+      : 'I couldn\'t start the microphone (' + ((e && e.name) || 'unknown error') + ').';
+  $('status').textContent = why;
+  let diag = 'v0.8 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
+  try{ const devs = await navigator.mediaDevices.enumerateDevices(); diag += ' · microphones found: ' + devs.filter(d => d.kind === 'audioinput').length; }catch(_){}
+  diag += ' · ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,90);
+  $('diag').textContent = diag;
+}
 async function startPractice(){
   busy = true;
   try{
@@ -229,17 +261,7 @@ async function startPractice(){
     await ensureAudio();
   }
   catch(e){
-    const why = e && e.name === 'Insecure'
-      ? 'The microphone only works when this page is opened from a web address (http://localhost:8000 or the GitHub Pages link), not as a file.'
-      : e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')
-        ? 'The microphone is blocked. Allow it for this site in the browser, and for the browser in the device settings.'
-        : e && e.name === 'NotFoundError' ? 'No microphone was found.'
-        : 'I couldn\'t start the microphone (' + ((e && e.name) || 'unknown error') + ').';
-    $('status').textContent = why;
-    let diag = 'v0.7 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
-    try{ const devs = await navigator.mediaDevices.enumerateDevices(); diag += ' · microphones found: ' + devs.filter(d => d.kind === 'audioinput').length; }catch(_){}
-    diag += ' · ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,90);
-    $('diag').textContent = diag;
+    await micError(e);
     busy = false; return;
   }
   $('result').classList.remove('show');
@@ -267,6 +289,71 @@ function stopPractice(){
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden && sched) stopPractice(); });
 
+/* ---------- tuner ---------- */
+const STRINGS = [['C',48],['G',55],['D',62],['A',69]]; // viola open strings (MIDI numbers, A = 440)
+const IN_TUNE = 8; // cents either side that counts as in tune
+let tuneTimer = null, tuneReads = [], tuneQuiet = 0;
+async function openTuner(){
+  if(busy) return;
+  if(sched){ $('status').textContent = 'Stop the beat first, then tune.'; return; }
+  busy = true;
+  try{
+    if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw {name:'Insecure'};
+    await ensureAudio();
+  }catch(e){ await micError(e); busy = false; return; }
+  try{ speechSynthesis.cancel(); }catch(e){}
+  chunks = []; recording = true; if(worklet) recNode.port.postMessage(true);
+  tuneReads = []; tuneQuiet = 0; showTuning(null);
+  $('tuner').classList.add('show');
+  tuneTimer = setInterval(listenTuner, 100);
+  busy = false;
+}
+function closeTuner(){
+  if(!tuneTimer) return;
+  clearInterval(tuneTimer); tuneTimer = null;
+  recording = false; if(worklet) recNode.port.postMessage(false);
+  chunks = [];
+  $('tuner').classList.remove('show');
+}
+function listenTuner(){
+  chunks = chunks.slice(-4); // keep only the latest sound
+  const n = chunks.reduce((a,c) => a + c.d.length, 0);
+  const sr = ctx.sampleRate, D = Math.max(1, Math.round(sr/22050)), sr2 = sr/D;
+  const W = Math.round(sr2*0.05), tauMin = Math.floor(sr2/600), tauMax = Math.ceil(sr2/100);
+  const need = (W + tauMax + 1)*D;
+  if(n < need) return;
+  const x = new Float32Array(n); let o = 0;
+  for(const c of chunks){ x.set(c.d, o); o += c.d.length; }
+  const y = lowpass(lowpass(x, sr, 1100), sr, 1100);
+  const xs = new Float32Array(W + tauMax + 1), from = n - xs.length*D;
+  let sum = 0;
+  for(let i=0;i<xs.length;i++){ xs[i] = y[from + i*D]; sum += xs[i]*xs[i]; }
+  let fr = NaN;
+  if(Math.sqrt(sum/xs.length) > 0.004) fr = detectPitch(xs, 0, W, tauMin, tauMax, sr2, new Float32Array(tauMax+1), new Float32Array(tauMax+1));
+  if(isNaN(fr)){ if(++tuneQuiet >= 8){ tuneReads = []; showTuning(null); } return; }
+  tuneQuiet = 0;
+  tuneReads.push(69 + 12*Math.log2(fr/440)); tuneReads = tuneReads.slice(-5);
+  if(tuneReads.length >= 3) showTuning(median(tuneReads));
+}
+function showTuning(m){
+  const mark = $('tMark');
+  const near = m === null ? null : STRINGS.reduce((a,b) => Math.abs(b[1]-m) < Math.abs(a[1]-m) ? b : a);
+  const cents = near ? (m - near[1])*100 : 0;
+  if(!near || Math.abs(cents) > 300){
+    $('tString').textContent = ''; mark.style.display = 'none';
+    $('tMsg').textContent = near ? 'That is far from an open string.' : 'Listening…';
+    return;
+  }
+  const off = Math.abs(cents), color = off <= IN_TUNE ? 'var(--green)' : off <= 25 ? 'var(--yellow)' : 'var(--red)';
+  $('tString').textContent = near[0]; $('tString').style.color = color;
+  mark.style.display = 'block'; mark.style.background = color;
+  mark.style.left = (50 + Math.max(-50, Math.min(50, cents))*0.9) + '%';
+  $('tMsg').textContent = off <= IN_TUNE ? 'In tune!' : cents < 0 ? 'Flat: go a bit higher' : 'Sharp: go a bit lower';
+}
+$('tuneBtn').addEventListener('click', openTuner);
+$('tDone').addEventListener('click', closeTuner);
+document.addEventListener('visibilitychange', () => { if(document.hidden) closeTuner(); });
+
 /* ---------- signal helpers ---------- */
 function lowpass(x, sr, fc){
   const w0 = 2*Math.PI*fc/sr, cw = Math.cos(w0), al = Math.sin(w0)/(2*0.7071), a0 = 1+al;
@@ -276,6 +363,19 @@ function lowpass(x, sr, fc){
   return y;
 }
 const median = a => { if(!a.length) return NaN; const s = [...a].sort((p,q)=>p-q), m = s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+
+// frequency (Hz) of the window starting at sample s, or NaN if there is no clear pitch
+function detectPitch(xs, s, W, tauMin, tauMax, sr2, dd, cm){
+  for(let tau=1; tau<=tauMax; tau++){ let sum = 0; for(let j=0;j<W;j++){ const d = xs[s+j] - xs[s+j+tau]; sum += d*d; } dd[tau] = sum; }
+  let run = 0; cm[0] = 1;
+  for(let tau=1; tau<=tauMax; tau++){ run += dd[tau]; cm[tau] = run > 0 ? dd[tau]*tau/run : 1; }
+  let best = -1;
+  for(let tau=tauMin; tau<=tauMax; tau++){ if(cm[tau] < 0.15){ while(tau+1 <= tauMax && cm[tau+1] < cm[tau]) tau++; best = tau; break; } }
+  if(best < 0){ let mi = 9; for(let tau=tauMin; tau<=tauMax; tau++) if(cm[tau] < mi){ mi = cm[tau]; best = tau; } if(mi > 0.3) return NaN; }
+  let tb = best;
+  if(best > tauMin && best < tauMax){ const a = cm[best-1], b = cm[best], c = cm[best+1], den = a + c - 2*b; if(den > 0) tb = best + 0.5*(a-c)/den; }
+  return sr2/tb;
+}
 
 function calibrate(x, sr, t0, sch){
   const hop = Math.max(1, Math.round(sr*0.002));
@@ -332,16 +432,7 @@ function analyze(chs, sch){
   const dd = new Float32Array(tauMax+1), cm = new Float32Array(tauMax+1);
   for(let f=0; f<nF; f++){
     if(rms[f] < thr) continue;
-    const s = f*hop;
-    for(let tau=1; tau<=tauMax; tau++){ let sum = 0; for(let j=0;j<W;j++){ const d = xs[s+j] - xs[s+j+tau]; sum += d*d; } dd[tau] = sum; }
-    let run = 0; cm[0] = 1;
-    for(let tau=1; tau<=tauMax; tau++){ run += dd[tau]; cm[tau] = run > 0 ? dd[tau]*tau/run : 1; }
-    let best = -1;
-    for(let tau=tauMin; tau<=tauMax; tau++){ if(cm[tau] < 0.15){ while(tau+1 <= tauMax && cm[tau+1] < cm[tau]) tau++; best = tau; break; } }
-    if(best < 0){ let mi = 9; for(let tau=tauMin; tau<=tauMax; tau++) if(cm[tau] < mi){ mi = cm[tau]; best = tau; } if(mi > 0.3) continue; }
-    let tb = best;
-    if(best > tauMin && best < tauMax){ const a = cm[best-1], b = cm[best], c = cm[best+1], den = a + c - 2*b; if(den > 0) tb = best + 0.5*(a-c)/den; }
-    const fr = sr2/tb;
+    const fr = detectPitch(xs, f*hop, W, tauMin, tauMax, sr2, dd, cm);
     if(fr >= 115 && fr <= 1050) midi[f] = 69 + 12*Math.log2(fr/440);
   }
 
@@ -576,6 +667,6 @@ $('copyInfo').addEventListener('click', async () => { try{ await navigator.clipb
 renderHeader(); renderWeek();
 }
 </script>
-<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.7</div>
+<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.8</div>
 </body>
 </html>

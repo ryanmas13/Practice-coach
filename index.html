@@ -89,7 +89,7 @@ td:first-child,th:first-child{text-align:left}
 </main>
 <button id="gear" aria-label="Parent settings">⚙</button>
 <div id="tuner">
-  <div style="color:var(--muted)">Play one open string: C, G, D or A</div>
+  <div id="tHint" style="color:var(--muted)"></div>
   <div id="tString"></div>
   <div id="tMeter"><div id="tMark"></div></div>
   <div style="display:flex;justify-content:space-between;width:min(80vw,420px);color:var(--muted)"><span>flat</span><span>sharp</span></div>
@@ -118,6 +118,9 @@ td:first-child,th:first-child{text-align:left}
   <div class="row"><label for="s_ladder">Speed up after a great run<small>Raises the tempo after each green result, up to the target</small></label><input id="s_ladder" type="checkbox"></div>
   <div class="row"><label for="s_target">Target tempo</label><input id="s_target" type="number" min="30" max="220"></div>
   <div class="row"><label for="s_step">Step size (bpm)</label><input id="s_step" type="number" min="1" max="20"></div>
+
+  <h3>Instrument</h3>
+  <div class="row"><label for="s_instrument">Instrument<small>Sets the strings the tuner listens for</small></label><select id="s_instrument"><option value="viola">Viola</option><option value="violin">Violin</option></select></div>
 
   <h3>Weekly goal</h3>
   <div class="row"><label for="s_goal">Practice days per week</label><input id="s_goal" type="number" min="1" max="7"></div>
@@ -150,7 +153,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('pc_'+k); return v ? JSON.parse(v) : (k in mem ? mem[k] : d); }catch(e){ return k in mem ? mem[k] : d; } },
   set(k, v){ mem[k] = v; try{ localStorage.setItem('pc_'+k, JSON.stringify(v)); }catch(e){} }
 };
-const DEFAULTS = {bpm:72, perBeat:1, bpb:4, pattern:'2-1', mode:'scale', ladder:false, target:96, step:4, strict:'normal', tuning:true, voice:true, offset:0, goal:4};
+const DEFAULTS = {bpm:72, perBeat:1, bpb:4, pattern:'2-1', mode:'scale', ladder:false, target:96, step:4, strict:'normal', tuning:true, voice:true, offset:0, goal:4, instrument:'viola'};
 let S = Object.assign({}, DEFAULTS, store.get('settings', {}));
 const save = () => store.set('settings', S);
 
@@ -250,7 +253,7 @@ async function micError(e){
       : e && e.name === 'NotFoundError' ? 'No microphone was found.'
       : 'I couldn\'t start the microphone (' + ((e && e.name) || 'unknown error') + ').';
   $('status').textContent = why;
-  let diag = 'v0.10 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
+  let diag = 'v0.11 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
   try{ const devs = await navigator.mediaDevices.enumerateDevices(); diag += ' · microphones found: ' + devs.filter(d => d.kind === 'audioinput').length; }catch(_){}
   diag += ' · ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,90);
   $('diag').textContent = diag;
@@ -293,7 +296,11 @@ function stopPractice(){
 document.addEventListener('visibilitychange', () => { if(document.hidden && sched) stopPractice(); });
 
 /* ---------- tuner ---------- */
-const STRINGS = [['C',48],['G',55],['D',62],['A',69]]; // viola open strings (MIDI numbers, A = 440)
+const INSTRUMENTS = { // open strings (MIDI numbers, A = 440)
+  viola: [['C',48],['G',55],['D',62],['A',69]],
+  violin: [['G',55],['D',62],['A',69],['E',76]]
+};
+const openStrings = () => INSTRUMENTS[S.instrument] || INSTRUMENTS.viola;
 const IN_TUNE = 8; // cents either side that counts as in tune
 let tuneTimer = null, tuneReads = [], tuneQuiet = 0;
 async function openTuner(){
@@ -307,6 +314,8 @@ async function openTuner(){
   try{ speechSynthesis.cancel(); }catch(e){}
   chunks = []; recording = true; if(worklet) recNode.port.postMessage(true);
   tuneReads = []; tuneQuiet = 0; showTuning(null);
+  const names = openStrings().map(s => s[0]);
+  $('tHint').textContent = `Play one open string: ${names.slice(0,-1).join(', ')} or ${names[names.length-1]}`;
   $('tuner').classList.add('show');
   tuneTimer = setInterval(listenTuner, 100);
   busy = false;
@@ -322,7 +331,7 @@ function listenTuner(){
   chunks = chunks.slice(-4); // keep only the latest sound
   const n = chunks.reduce((a,c) => a + c.d.length, 0);
   const sr = ctx.sampleRate, D = Math.max(1, Math.round(sr/22050)), sr2 = sr/D;
-  const W = Math.round(sr2*0.05), tauMin = Math.floor(sr2/600), tauMax = Math.ceil(sr2/100);
+  const W = Math.round(sr2*0.05), tauMin = Math.floor(sr2/850), tauMax = Math.ceil(sr2/100);
   const need = (W + tauMax + 1)*D;
   if(n < need) return;
   const x = new Float32Array(n); let o = 0;
@@ -340,7 +349,7 @@ function listenTuner(){
 }
 function showTuning(m){
   const mark = $('tMark');
-  const near = m === null ? null : STRINGS.reduce((a,b) => Math.abs(b[1]-m) < Math.abs(a[1]-m) ? b : a);
+  const near = m === null ? null : openStrings().reduce((a,b) => Math.abs(b[1]-m) < Math.abs(a[1]-m) ? b : a);
   const cents = near ? (m - near[1])*100 : 0;
   if(!near || Math.abs(cents) > 300){
     $('tString').textContent = ''; mark.style.display = 'none';
@@ -603,7 +612,7 @@ function renderLog(){
 }
 
 /* ---------- parent panel ---------- */
-const fields = {bpm:'num', perBeat:'num', bpb:'num', pattern:'str', mode:'str', ladder:'bool', target:'num', step:'num', strict:'str', tuning:'bool', voice:'bool', offset:'num', goal:'num'};
+const fields = {bpm:'num', perBeat:'num', bpb:'num', pattern:'str', mode:'str', ladder:'bool', target:'num', step:'num', strict:'str', tuning:'bool', voice:'bool', offset:'num', goal:'num', instrument:'str'};
 function fillPanel(){
   for(const [k, t] of Object.entries(fields)){
     const el = $('s_'+k); if(!el) continue;
@@ -680,6 +689,6 @@ $('copyInfo').addEventListener('click', async () => { try{ await navigator.clipb
 renderHeader(); renderWeek();
 }
 </script>
-<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.10</div>
+<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.11</div>
 </body>
 </html>

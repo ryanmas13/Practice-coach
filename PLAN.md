@@ -4,7 +4,7 @@ Read `Claude.md` first and follow its rules. Build one chunk at a time, and
 stop after each so it can be tested on the iPad.
 
 ## Goal
-Help a young viola player stay motivated to work on the specific thing that
+Help people learning a new instrument (viola first) stay motivated to work on the specific thing that
 is off. A practice session goes: tune, warm up on scales, play songs.
 
 ## Feedback rules
@@ -52,14 +52,14 @@ and a way back to the standard tempo.
 - Test: play a song slow, then at standard tempo.
 
 ## Decide before building
-- `Claude.md` keeps the kid's screen to one button, the result and the weekly
+- `Claude.md` keeps the practice screen to one button, the result and the weekly
   line. The tuner and the slow-down setting each need a new control: where?
 - The tuner gives feedback while playing, unlike the rest of the app. OK?
 - Tune to the app's current equal-tempered pitches (A = 440), or in pure
   fifths as many string teachers do?
 - What counts as a "long" pause?
 - Does the streak reset after one missed day?
-- A second player in another household will use it too. Which instrument?
+- Which other instruments should it support, if any?
 
 ## Parked
 - Other visual rewards: try as an A/B experiment later

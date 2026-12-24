@@ -111,8 +111,8 @@ td:first-child,th:first-child{text-align:left}
   <div class="row"><label for="s_bpm">Tempo now (beats per minute)</label><input id="s_bpm" type="number" min="30" max="220"></div>
   <div class="row"><label for="s_perBeat">Notes per beat<small>Scales in quarter notes = 1, in eighth notes = 2</small></label><select id="s_perBeat"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
   <div class="row"><label for="s_bpb">Beats per bar</label><select id="s_bpb"><option>2</option><option>3</option><option>4</option><option>6</option></select></div>
-  <div class="row"><label for="s_pattern">Click pattern<small>Quiet bars check that he keeps the beat on his own</small></label><select id="s_pattern"><option value="always">Always on</option><option value="2-1">2 bars on, 1 bar quiet</option><option value="1-1">1 bar on, 1 bar quiet</option></select></div>
-  <div class="row"><label for="s_mode">What he's practicing<small>Scales: every beat has a note. Piece: notes can be longer or have rests (experimental)</small></label><select id="s_mode"><option value="scale">Scales</option><option value="piece">Piece</option></select></div>
+  <div class="row"><label for="s_pattern">Click pattern<small>Quiet bars check that the player keeps the beat alone</small></label><select id="s_pattern"><option value="always">Always on</option><option value="2-1">2 bars on, 1 bar quiet</option><option value="1-1">1 bar on, 1 bar quiet</option></select></div>
+  <div class="row"><label for="s_mode">What is being practiced<small>Scales: every beat has a note. Piece: notes can be longer or have rests (experimental)</small></label><select id="s_mode"><option value="scale">Scales</option><option value="piece">Piece</option></select></div>
 
   <h3>Tempo ladder</h3>
   <div class="row"><label for="s_ladder">Speed up after a great run<small>Raises the tempo after each green result, up to the target</small></label><input id="s_ladder" type="checkbox"></div>
@@ -247,7 +247,7 @@ async function micError(e){
       : e && e.name === 'NotFoundError' ? 'No microphone was found.'
       : 'I couldn\'t start the microphone (' + ((e && e.name) || 'unknown error') + ').';
   $('status').textContent = why;
-  let diag = 'v0.8 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
+  let diag = 'v0.9 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
   try{ const devs = await navigator.mediaDevices.enumerateDevices(); diag += ' · microphones found: ' + devs.filter(d => d.kind === 'audioinput').length; }catch(_){}
   diag += ' · ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,90);
   $('diag').textContent = diag;
@@ -667,6 +667,6 @@ $('copyInfo').addEventListener('click', async () => { try{ await navigator.clipb
 renderHeader(); renderWeek();
 }
 </script>
-<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.8</div>
+<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.9</div>
 </body>
 </html>

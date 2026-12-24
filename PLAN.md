@@ -46,6 +46,16 @@ does not count.
 - Back to the old line (days and minutes): revert the v0.10 commit.
 - Watch for: does it motivate, or does the player ignore it?
 
+### Instruments (next up: violin, then cello)
+An "Instrument" choice in parent settings, saved on each device. Viola is the
+default.
+- Violin (v0.11): the tuner listens for G, D, A, E. Scale feedback already
+  covers first position (up to about 1050 Hz); higher notes are not heard.
+- Cello (later): C, G, D, A an octave below viola. Both the tuner and scale
+  feedback need a lower pitch range (down to about 60 Hz). Test on a real
+  cello, since an iPad microphone may pick up low notes weakly.
+- To change: `INSTRUMENTS` in index.html.
+
 ### 3. Long pauses
 Notice long silences and mention them, without scolding.
 - Count silence during a take and the gap between takes.
@@ -72,7 +82,6 @@ and a way back to the standard tempo.
 - Tune to the app's current equal-tempered pitches (A = 440), or in pure
   fifths as many string teachers do?
 - What counts as a "long" pause?
-- Which other instruments should it support, if any?
 
 ## Parked
 - Other visual rewards: try as an A/B experiment later

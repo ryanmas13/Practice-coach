@@ -63,17 +63,19 @@ Replace the math question with a 4-digit PIN, so players stay out of settings.
 - No recovery option. Clearing the app's website data resets it, and also
   erases the practice history and settings.
 
-### Three speeds: Learn, Practice, Perform (next to build)
+### Three speeds: Learn, Practice, Perform (v0.12)
 The parent sets one tempo, the Perform tempo. No sliders on the practice screen.
 - Learn 60%, Practice 80%, Perform 100%. Starts at Practice the first time,
   then remembers the level between days.
 - Up one level after 3 green runs in a row.
-- Down one level after 3 red runs in a row, said kindly. Yellow stays put.
+- Down one level after 3 red runs in a row, said kindly. Yellow stays put and
+  restarts both counts.
 - Takes with too few notes heard do not count.
 - Three small dots show progress toward the next level.
 - The player can tap a slower level, but has to earn a faster one.
 - Locked while the beat is playing.
 - Green and red are about timing only for now.
+- To change: `LEVELS`, `RUNS_UP` and `RUNS_DOWN` in index.html.
 - The old automatic speed-up stays off; if kept, only Perform runs count.
   Folding it into the levels comes later.
 

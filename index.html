@@ -42,6 +42,16 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800;letter-spacing:.2px}
 #gate.show{display:flex}
 .gbox{background:var(--card);border-radius:20px;padding:24px;text-align:center;max-width:380px;width:100%;user-select:text;-webkit-user-select:text}
 #panel{z-index:10}
+/* speed levels */
+#levels{display:flex;gap:8px;width:100%;max-width:420px}
+.lvl{flex:1;font-family:inherit;font-size:17px;font-weight:700;min-height:48px;padding:8px 4px;border-radius:14px;border:2px solid #ffffff30;background:transparent;color:var(--ink);cursor:pointer}
+.lvl.on{background:var(--amber);border-color:var(--amber);color:#2b1d16}
+.lvl:disabled{opacity:.4;cursor:default}
+.lvl.on:disabled{opacity:1}
+#dots{display:flex;gap:10px;min-height:12px;margin-top:-12px}
+#dots i{width:12px;height:12px;border-radius:50%;background:#ffffff26}
+#dots i.on{background:var(--green)}
+
 /* tuner */
 #tuneBtn{font-size:18px;min-width:160px}
 #tuner{position:fixed;inset:0;z-index:8;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 20px;text-align:center}
@@ -80,6 +90,8 @@ td:first-child,th:first-child{text-align:left}
   <h1>Practice time</h1>
   <div id="tempoLine"></div>
   <div id="count"></div>
+  <div id="levels"><button class="lvl">Learn</button><button class="lvl">Practice</button><button class="lvl">Perform</button></div>
+  <div id="dots" aria-label="Progress to the next speed"></div>
   <button id="big" aria-label="Start or stop"><span id="bigLabel">Start</span><span id="lamp"></span></button>
   <button class="btn ghost" id="tuneBtn">Tune</button>
   <div id="status">Press Start, then play with the beat.</div>
@@ -108,14 +120,14 @@ td:first-child,th:first-child{text-align:left}
   <div style="color:var(--muted)">Changes save on this device. Settings are hidden from the practice screen.</div>
 
   <h3>Beat</h3>
-  <div class="row"><label for="s_bpm">Tempo now (beats per minute)</label><input id="s_bpm" type="number" min="30" max="220"></div>
+  <div class="row"><label for="s_bpm">Perform tempo (beats per minute)<small>Learn plays at 60% of this, Practice at 80%</small></label><input id="s_bpm" type="number" min="30" max="220"></div>
   <div class="row"><label for="s_perBeat">Notes per beat<small>Scales in quarter notes = 1, in eighth notes = 2</small></label><select id="s_perBeat"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
   <div class="row"><label for="s_bpb">Beats per bar</label><select id="s_bpb"><option>2</option><option>3</option><option>4</option><option>6</option></select></div>
   <div class="row"><label for="s_pattern">Click pattern<small>Quiet bars check that the player keeps the beat alone</small></label><select id="s_pattern"><option value="always">Always on</option><option value="2-1">2 bars on, 1 bar quiet</option><option value="1-1">1 bar on, 1 bar quiet</option></select></div>
   <div class="row"><label for="s_mode">What is being practiced<small>Scales: every beat has a note. Piece: notes can be longer or have rests (experimental)</small></label><select id="s_mode"><option value="scale">Scales</option><option value="piece">Piece</option></select></div>
 
   <h3>Tempo ladder</h3>
-  <div class="row"><label for="s_ladder">Speed up after a great run<small>Raises the tempo after each green result, up to the target</small></label><input id="s_ladder" type="checkbox"></div>
+  <div class="row"><label for="s_ladder">Speed up after a great run<small>Raises the Perform tempo after each green result at Perform, up to the target</small></label><input id="s_ladder" type="checkbox"></div>
   <div class="row"><label for="s_target">Target tempo</label><input id="s_target" type="number" min="30" max="220"></div>
   <div class="row"><label for="s_step">Step size (bpm)</label><input id="s_step" type="number" min="1" max="20"></div>
 
@@ -156,6 +168,35 @@ const store = {
 const DEFAULTS = {bpm:72, perBeat:1, bpb:4, pattern:'2-1', mode:'scale', ladder:false, target:96, step:4, strict:'normal', tuning:true, voice:true, offset:0, goal:4, instrument:'viola'};
 let S = Object.assign({}, DEFAULTS, store.get('settings', {}));
 const save = () => store.set('settings', S);
+
+/* ---------- speed levels ---------- */
+const LEVELS = [0.6, 0.8, 1]; // Learn, Practice, Perform: share of the Perform tempo
+const RUNS_UP = 3, RUNS_DOWN = 3; // green or red runs in a row needed to move
+let level = store.get('level', {i:1, good:0, bad:0});
+const levelBpm = () => Math.max(30, Math.round(S.bpm*LEVELS[level.i]));
+function renderLevels(){
+  document.querySelectorAll('.lvl').forEach((b, i) => {
+    b.classList.toggle('on', i === level.i);
+    b.setAttribute('aria-pressed', i === level.i);
+    b.disabled = i > level.i || !!sched; // faster speeds are earned; locked while playing
+  });
+  $('dots').innerHTML = level.i < LEVELS.length-1 ? Array.from({length:RUNS_UP}, (_, i) => `<i class="${i < level.good ? 'on' : ''}"></i>`).join('') : '';
+}
+// count a finished run; returns a sentence if the speed changes
+function scoreRun(color){
+  level.good = color === 'green' ? level.good+1 : 0;
+  level.bad = color === 'red' ? level.bad+1 : 0;
+  let msg = '';
+  if(level.good >= RUNS_UP && level.i < LEVELS.length-1){ level = {i:level.i+1, good:0, bad:0}; msg = `You earned ${['Learn','Practice','Perform'][level.i]} speed!`; }
+  else if(level.bad >= RUNS_DOWN && level.i > 0){ level = {i:level.i-1, good:0, bad:0}; msg = "Let's slow it down and nail it."; }
+  store.set('level', level);
+  return msg;
+}
+document.querySelectorAll('.lvl').forEach((b, i) => b.addEventListener('click', () => {
+  if(sched || busy || i >= level.i) return; // only slower
+  level = {i, good:0, bad:0}; store.set('level', level);
+  renderLevels(); renderHeader();
+}));
 
 /* ---------- audio setup ---------- */
 let ctx = null, stream = null, recNode = null, worklet = false, recording = false, chunks = [];
@@ -211,8 +252,8 @@ function audibleBar(bar){
   return (bar % (on+off)) < on;
 }
 function startScheduler(){
-  const period = 60/S.bpm;
-  sched = {start: ctx.currentTime + 0.6, period, bpb: S.bpb, countIn: S.bpb, next: 0, beats: [], bpm: S.bpm, perBeat: S.perBeat, pattern: S.pattern, mode: S.mode};
+  const bpm = levelBpm(), period = 60/bpm;
+  sched = {start: ctx.currentTime + 0.6, period, bpb: S.bpb, countIn: S.bpb, next: 0, beats: [], level: level.i, bpm, perBeat: S.perBeat, pattern: S.pattern, mode: S.mode};
   sched.timer = setInterval(tick, 25); tick();
 }
 function tick(){
@@ -253,7 +294,7 @@ async function micError(e){
       : e && e.name === 'NotFoundError' ? 'No microphone was found.'
       : 'I couldn\'t start the microphone (' + ((e && e.name) || 'unknown error') + ').';
   $('status').textContent = why;
-  let diag = 'v0.11 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
+  let diag = 'v0.12 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
   try{ const devs = await navigator.mediaDevices.enumerateDevices(); diag += ' · microphones found: ' + devs.filter(d => d.kind === 'audioinput').length; }catch(_){}
   diag += ' · ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,90);
   $('diag').textContent = diag;
@@ -272,7 +313,7 @@ async function startPractice(){
   }
   $('result').classList.remove('show');
   chunks = []; recording = true; if(worklet) recNode.port.postMessage(true);
-  startScheduler(); sessionStart = Date.now();
+  startScheduler(); renderLevels(); sessionStart = Date.now();
   $('big').classList.add('playing'); $('bigLabel').textContent = 'Stop';
   try{ if(navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); }catch(e){}
   busy = false;
@@ -281,6 +322,7 @@ function stopPractice(){
   busy = true;
   clearInterval(sched.timer);
   const sch = sched; sched = null; sch.stopAt = ctx.currentTime;
+  renderLevels();
   $('count').textContent = ''; $('lamp').className = '';
   $('big').classList.remove('playing'); $('bigLabel').textContent = 'Start';
   $('status').textContent = 'Listening back…';
@@ -560,7 +602,7 @@ function analyze(chs, sch){
     small = `In tune: ${inTune} of ${ev.length} notes.`;
     if(inTune/ev.length < 0.6) speakTune = ' Listen to your tuning too.';
   }
-  if(color === 'green' && S.ladder && S.bpm < S.target){
+  if(color === 'green' && sch.level === LEVELS.length-1 && S.ladder && S.bpm < S.target){
     S.bpm = Math.min(S.target, S.bpm + S.step); save();
     text += ` Next time the beat goes up to ${S.bpm}.`;
   }
@@ -570,6 +612,10 @@ function analyze(chs, sch){
 /* ---------- results, log ---------- */
 const COLORS = {green:'var(--green)', yellow:'var(--yellow)', red:'var(--red)'};
 function finish(res, sch){
+  if(res.pct != null){ // only runs where enough notes were heard count
+    const change = scoreRun(res.color);
+    if(change){ res.text += ' ' + change; if(res.speak) res.speak += ' ' + change; }
+  }
   $('result').classList.add('show');
   $('dot').style.background = COLORS[res.color] || COLORS.yellow;
   $('resText').textContent = res.text;
@@ -584,7 +630,7 @@ function finish(res, sch){
     log.push({d: new Date().toISOString(), secs, bpm: sch.bpm, mode: sch.mode, color: res.color, pct: res.pct == null ? null : Math.round(res.pct*100)});
     store.set('log', log.slice(-500));
   }
-  renderWeek(); renderHeader();
+  renderWeek(); renderHeader(); renderLevels();
 }
 function dayKey(d){ const x = new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
 // message for the number of days practiced, compared with the weekly goal
@@ -603,7 +649,7 @@ function renderWeek(){
   const goal = Math.min(7, Math.max(1, Math.round(S.goal) || 4));
   $('week').textContent = `${days} day${days===1?'':'s'} this week. ${weekMessage(days, goal)}`;
 }
-function renderHeader(){ $('tempoLine').textContent = `Beat: ${S.bpm} · ${S.mode === 'scale' ? 'Scales' : 'Piece'}`; }
+function renderHeader(){ $('tempoLine').textContent = `Beat: ${levelBpm()} · ${S.mode === 'scale' ? 'Scales' : 'Piece'}`; }
 function renderLog(){
   const log = store.get('log', []), by = {};
   for(const e of log){ const k = dayKey(e.d); (by[k] = by[k] || {n:0, secs:0, best:null, green:0}); by[k].n++; by[k].secs += e.secs; if(e.pct != null) by[k].best = Math.max(by[k].best ?? 0, e.pct); if(e.color === 'green') by[k].green++; }
@@ -686,9 +732,9 @@ $('dl').addEventListener('click', () => {
 });
 $('copyInfo').addEventListener('click', async () => { try{ await navigator.clipboard.writeText(takeInfo()); $('copyInfo').textContent = 'Copied'; setTimeout(() => $('copyInfo').textContent = 'Copy take details', 1500); }catch(e){} });
 
-renderHeader(); renderWeek();
+renderHeader(); renderWeek(); renderLevels();
 }
 </script>
-<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.11</div>
+<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.12</div>
 </body>
 </html>

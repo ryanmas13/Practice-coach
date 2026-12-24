@@ -56,6 +56,13 @@ default.
   cello, since an iPad microphone may pick up low notes weakly.
 - To change: `INSTRUMENTS` in index.html.
 
+### Parent PIN (planned: build before cello)
+Replace the math question with a 4-digit PIN, so players stay out of settings.
+- Saved on the device only, never in the code. Each device has its own.
+- The first tap on the gear asks to create it. It can be changed in settings.
+- No recovery option. Clearing the app's website data resets it, and also
+  erases the practice history and settings.
+
 ### 3. Long pauses
 Notice long silences and mention them, without scolding.
 - Count silence during a take and the gap between takes.

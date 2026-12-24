@@ -119,6 +119,9 @@ td:first-child,th:first-child{text-align:left}
   <div class="row"><label for="s_target">Target tempo</label><input id="s_target" type="number" min="30" max="220"></div>
   <div class="row"><label for="s_step">Step size (bpm)</label><input id="s_step" type="number" min="1" max="20"></div>
 
+  <h3>Weekly goal</h3>
+  <div class="row"><label for="s_goal">Practice days per week</label><input id="s_goal" type="number" min="1" max="7"></div>
+
   <h3>Feedback</h3>
   <div class="row"><label for="s_strict">How strict</label><select id="s_strict"><option value="easy">Easy</option><option value="normal">Normal</option><option value="strict">Strict</option></select></div>
   <div class="row"><label for="s_tuning">Tuning feedback (scales)</label><input id="s_tuning" type="checkbox"></div>
@@ -147,7 +150,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('pc_'+k); return v ? JSON.parse(v) : (k in mem ? mem[k] : d); }catch(e){ return k in mem ? mem[k] : d; } },
   set(k, v){ mem[k] = v; try{ localStorage.setItem('pc_'+k, JSON.stringify(v)); }catch(e){} }
 };
-const DEFAULTS = {bpm:72, perBeat:1, bpb:4, pattern:'2-1', mode:'scale', ladder:false, target:96, step:4, strict:'normal', tuning:true, voice:true, offset:0};
+const DEFAULTS = {bpm:72, perBeat:1, bpb:4, pattern:'2-1', mode:'scale', ladder:false, target:96, step:4, strict:'normal', tuning:true, voice:true, offset:0, goal:4};
 let S = Object.assign({}, DEFAULTS, store.get('settings', {}));
 const save = () => store.set('settings', S);
 
@@ -247,7 +250,7 @@ async function micError(e){
       : e && e.name === 'NotFoundError' ? 'No microphone was found.'
       : 'I couldn\'t start the microphone (' + ((e && e.name) || 'unknown error') + ').';
   $('status').textContent = why;
-  let diag = 'v0.9 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
+  let diag = 'v0.10 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
   try{ const devs = await navigator.mediaDevices.enumerateDevices(); diag += ' · microphones found: ' + devs.filter(d => d.kind === 'audioinput').length; }catch(_){}
   diag += ' · ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,90);
   $('diag').textContent = diag;
@@ -575,11 +578,21 @@ function finish(res, sch){
   renderWeek(); renderHeader();
 }
 function dayKey(d){ const x = new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+// message for the number of days practiced, compared with the weekly goal
+function weekMessage(days, goal){
+  const share = days/goal;
+  if(share >= 0.75) return 'You inspire me!';
+  if(share >= 0.5) return 'Great work this week.';
+  if(share > 0) return 'Just one more day!';
+  return goal > 1 ? 'Try for 2 days this week.' : 'Try for a day this week.';
+}
 function renderWeek(){
-  const log = store.get('log', []), since = Date.now() - 7*864e5;
-  const wk = log.filter(e => new Date(e.d).getTime() >= since);
-  const days = new Set(wk.map(e => dayKey(e.d))).size, mins = Math.round(wk.reduce((a,e)=>a+e.secs,0)/60);
-  $('week').textContent = wk.length ? `This week: ${days} practice day${days===1?'':'s'}, ${mins} minute${mins===1?'':'s'}` : 'No practice logged this week yet.';
+  const log = store.get('log', []);
+  if(!log.length){ $('week').textContent = 'Welcome! Your practice days will show here.'; return; }
+  const since = new Date(); since.setHours(0,0,0,0); since.setDate(since.getDate()-6); // today and the 6 days before
+  const days = new Set(log.filter(e => new Date(e.d) >= since).map(e => dayKey(e.d))).size;
+  const goal = Math.min(7, Math.max(1, Math.round(S.goal) || 4));
+  $('week').textContent = `${days} day${days===1?'':'s'} this week. ${weekMessage(days, goal)}`;
 }
 function renderHeader(){ $('tempoLine').textContent = `Beat: ${S.bpm} · ${S.mode === 'scale' ? 'Scales' : 'Piece'}`; }
 function renderLog(){
@@ -590,7 +603,7 @@ function renderLog(){
 }
 
 /* ---------- parent panel ---------- */
-const fields = {bpm:'num', perBeat:'num', bpb:'num', pattern:'str', mode:'str', ladder:'bool', target:'num', step:'num', strict:'str', tuning:'bool', voice:'bool', offset:'num'};
+const fields = {bpm:'num', perBeat:'num', bpb:'num', pattern:'str', mode:'str', ladder:'bool', target:'num', step:'num', strict:'str', tuning:'bool', voice:'bool', offset:'num', goal:'num'};
 function fillPanel(){
   for(const [k, t] of Object.entries(fields)){
     const el = $('s_'+k); if(!el) continue;
@@ -603,7 +616,7 @@ for(const [k, t] of Object.entries(fields)){
     if(t === 'bool') S[k] = el.checked;
     else if(t === 'num'){ const v = Number(el.value); if(!isNaN(v)) S[k] = v; }
     else S[k] = el.value;
-    save(); renderHeader();
+    save(); renderHeader(); renderWeek();
   });
 }
 const gear = $('gear');
@@ -667,6 +680,6 @@ $('copyInfo').addEventListener('click', async () => { try{ await navigator.clipb
 renderHeader(); renderWeek();
 }
 </script>
-<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.9</div>
+<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.10</div>
 </body>
 </html>

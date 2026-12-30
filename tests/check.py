@@ -55,11 +55,11 @@ def weekly_goal(p):
 
 def speeds(p):
     browser, page = open_app(p)
-    at = lambda: page.inner_text('.lvl.on')
+    at = lambda: page.inner_text('.speed.on')
     def runs(color, n, pct=80):
         for _ in range(n): page.evaluate("([c, p]) => window.finish({color: c, text: '', pct: p}, {bpm: 58, mode: 'scale'})", [color, pct])
     check('speeds: starts at Practice', at() == 'Practice', at())
-    check('speeds: Perform cannot be tapped', page.locator('.lvl').nth(2).is_disabled())
+    check('speeds: Perform cannot be tapped', page.locator('.speed').nth(2).is_disabled())
     runs('green', 2); runs('green', 1, None)
     check('speeds: unheard take does not count', at() == 'Practice' and page.locator('#dots i.on').count() == 2, at())
     runs('yellow', 1); runs('green', 2)
@@ -67,13 +67,27 @@ def speeds(p):
     runs('green', 1); check('speeds: 3 greens move up', at() == 'Perform', at())
     runs('red', 2); check('speeds: 2 reds do not move down', at() == 'Perform', at())
     runs('red', 1); check('speeds: 3 reds move down', at() == 'Practice', at())
-    page.locator('.lvl').nth(0).click()
+    page.locator('.speed').nth(0).click()
     check('speeds: slower can be tapped', at() == 'Learn', at())
     page.reload(); check('speeds: level is remembered', at() == 'Learn', at())
     page.click('#big'); page.wait_for_timeout(800)
-    check('speeds: locked while playing', all(page.locator('.lvl').nth(i).is_disabled() for i in range(3)))
+    check('speeds: locked while playing', all(b.is_disabled() for b in page.locator('.lvl').all()))
     page.click('#big'); page.wait_for_timeout(1200)
     check('basic: Stop shows a result', page.locator('#result').is_visible())
+    browser.close()
+
+def modes(p):
+    browser, page = open_app(p)
+    state = lambda: (page.inner_text('.mode.on'), page.inner_text('.speed.on'), page.inner_text('#tempoLine'))
+    page.evaluate("localStorage.setItem('pc_settings', JSON.stringify({bpm: 80, songBpm: 60, mode: 'piece'}))"); page.reload()
+    check('modes: opens on Scales', state() == ('Scales', 'Practice', 'Beat: 64 · Scales'), state())
+    for _ in range(3): page.evaluate("window.finish({color: 'green', text: '', pct: 90}, {bpm: 64, mode: 'scale'})")
+    page.click('[data-mode=piece]')
+    check('modes: Song has its own tempo and level', state() == ('Song', 'Practice', 'Beat: 48 · Song'), state())
+    page.locator('.speed').nth(0).click(); page.click('[data-mode=scale]')
+    check('modes: Scales keeps its level', state() == ('Scales', 'Perform', 'Beat: 80 · Scales'), state())
+    page.reload(); page.click('[data-mode=piece]')
+    check('modes: Song level is remembered', state() == ('Song', 'Learn', 'Beat: 36 · Song'), state())
     browser.close()
 
 # Feed analyze() a made-up take: count-in clicks, then an A on every beat (or faster than the beat).
@@ -98,7 +112,7 @@ def feedback(p):
     browser.close()
 
 with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
-    tuner(p, pathlib.Path(tmp)); weekly_goal(p); speeds(p); feedback(p)
+    tuner(p, pathlib.Path(tmp)); weekly_goal(p); speeds(p); modes(p); feedback(p)
 check('no errors on the page', not errors, errors)
 print(f'\n{len(failures)} failed' if failures else '\nAll checks passed')
 raise SystemExit(1 if failures else 0)

@@ -79,6 +79,13 @@ The parent sets one tempo, the Perform tempo. No sliders on the practice screen.
 - The old automatic speed-up stays off; if kept, only Perform runs count.
   Folding it into the levels comes later.
 
+### Scales / Song switch (v0.13)
+Two buttons above the speeds. The app opens on Scales; locked while playing.
+- Each has its own Perform tempo (parent settings) and its own speed level.
+- Song feedback is timing only, and can mark quicker notes as off the beat.
+  Improving that is the next step for songs.
+- A new song starts at the last song's level; the player can tap slower.
+
 ### Parent view of progress (after three speeds; design first)
 Let the parent see that the player is steady at Perform, so they can decide
 whether to raise the tempo. Design this separately; do not build it together

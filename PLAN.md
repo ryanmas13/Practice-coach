@@ -20,10 +20,10 @@ Start here when picking this up again.
 - Do 3 green runs in a row feel reachable?
 
 **To build, in this order**
-1. Parent view of progress, scales first, on its own screen, with a "Songs: coming soon" placeholder (design first)
-2. Name the note that was off (scales). First decide how the app learns which scale is being played.
-3. "You fixed it" (depends on 2)
-4. Long pauses (all practice)
+1. Name the note that was off (scales). First decide how the app learns which scale is being played.
+2. Long pauses (all practice)
+3. "You fixed it" (depends on 1)
+4. Parent view of progress, scales first, on its own screen, with a "Songs: coming soon" placeholder (design first). Today the parent usually nudges or celebrates progress, so design it to help with that.
 5. Better timing feedback for songs (quicker notes, longer notes, rests), then fill in songs in the parent view
 6. Parent PIN
 7. Cello

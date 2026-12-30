@@ -19,14 +19,14 @@ Start here when picking this up again.
 - Violin tuner with a real violin
 - Do 3 green runs in a row feel reachable?
 
-**To build, in suggested order**
-1. Better timing feedback for songs (quicker notes, longer notes, rests)
-2. Parent PIN
-3. Cello
-4. Parent view of progress (design first)
-5. Long pauses
-6. Name the note that was off (scales)
-7. "You fixed it"
+**To build, in this order**
+1. Name the note that was off (scales). First decide how the app learns which scale is being played.
+2. "You fixed it" (depends on 1)
+3. Long pauses (all practice)
+4. Better timing feedback for songs (quicker notes, longer notes, rests)
+5. Parent PIN
+6. Cello
+7. Parent view of progress (design first)
 
 Parked ideas are at the bottom.
 

@@ -3,6 +3,33 @@
 Read `Claude.md` first and follow its rules. Build one chunk at a time, and
 stop after each so it can be tested on the iPad.
 
+## Where things stand (30 December 2026, v0.13)
+Start here when picking this up again.
+
+**Built and in the live app**
+- Metronome, count-in, quiet bars and spoken timing feedback
+- Tuner for viola and violin (v0.8, v0.11); tried on the iPad with viola
+- Weekly goal of 4 practice days (v0.10)
+- Learn, Practice, Perform speeds (v0.12)
+- Scales / Song switch (v0.13)
+- Testing checklist (TESTING.md) and computer checks
+
+**To test next**
+- Scales / Song with a real song
+- Violin tuner with a real violin
+- Do 3 green runs in a row feel reachable?
+
+**To build, in suggested order**
+1. Better timing feedback for songs (quicker notes, longer notes, rests)
+2. Parent PIN
+3. Cello
+4. Parent view of progress (design first)
+5. Long pauses
+6. Name the note that was off (scales)
+7. "You fixed it"
+
+Parked ideas are at the bottom.
+
 ## Goal
 Help people learning a new instrument (viola first) stay motivated to work on the specific thing that
 is off. A practice session goes: tune, warm up on scales, play songs.
@@ -18,7 +45,7 @@ is off. A practice session goes: tune, warm up on scales, play songs.
 - For scales: a count of notes in tune (not which notes were off)
 - A log of the last 500 takes, on the device only
 
-## Chunks, in order
+## Details of each feature
 
 ### 1. Tuner (done, v0.8, tested on the iPad)
 A Tune button under Start. Viola open strings (C, G, D, A), A = 440.
@@ -46,7 +73,7 @@ does not count.
 - Back to the old line (days and minutes): revert the v0.10 commit.
 - Watch for: does it motivate, or does the player ignore it?
 
-### Instruments (next up: violin, then cello)
+### Instruments (violin done, cello to build)
 An "Instrument" choice in parent settings, saved on each device. Viola is the
 default.
 - Violin (v0.11): the tuner listens for G, D, A, E. Scale feedback already
@@ -106,14 +133,10 @@ Notice long silences and mention them, without scolding.
 Remember the weak note and say so when it improves next time.
 - Test: miss a note on purpose, then play it in tune.
 
-### 6. Steady tempo for songs
-A fixed steady beat, not a tempo per song, with a slower "learning" setting
-and a way back to the standard tempo.
-- The tempo ladder already covers part of this.
-- Test: play a song slow, then at standard tempo.
+### 6. Steady tempo for songs (done: see speeds and Scales / Song above)
+Test: play a song at Learn, then at Perform.
 
 ## Decide before building
-- The slow-down setting needs a control on the practice screen: where?
 - Tune to the app's current equal-tempered pitches (A = 440), or in pure
   fifths as many string teachers do?
 - What counts as a "long" pause?

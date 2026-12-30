@@ -3,7 +3,7 @@
 Read `Claude.md` first and follow its rules. Build one chunk at a time, and
 stop after each so it can be tested on the iPad.
 
-## Where things stand (30 December 2026, v0.13)
+## Where things stand (30 December 2026, v0.14)
 Start here when picking this up again.
 
 **Built and in the live app**
@@ -20,13 +20,15 @@ Start here when picking this up again.
 - Do 3 green runs in a row feel reachable?
 
 **To build, in this order**
-1. Name the note that was off (scales). First decide how the app learns which scale is being played.
-2. "You fixed it" (depends on 1)
-3. Long pauses (all practice)
-4. Better timing feedback for songs (quicker notes, longer notes, rests)
-5. Parent PIN
-6. Cello
-7. Parent view of progress (design first)
+1. Parent view of progress, scales first, on its own screen, with a "Songs: coming soon" placeholder (design first)
+2. Name the note that was off (scales). First decide how the app learns which scale is being played.
+3. "You fixed it" (depends on 2)
+4. Long pauses (all practice)
+5. Better timing feedback for songs (quicker notes, longer notes, rests), then fill in songs in the parent view
+6. Parent PIN
+7. Cello
+
+Each saved take records its speed level from v0.14. Later features should save their own details (missed notes, pauses) so the parent view has history.
 
 Parked ideas are at the bottom.
 

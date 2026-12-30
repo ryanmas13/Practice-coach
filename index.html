@@ -309,7 +309,7 @@ async function micError(e){
       : e && e.name === 'NotFoundError' ? 'No microphone was found.'
       : 'I couldn\'t start the microphone (' + ((e && e.name) || 'unknown error') + ').';
   $('status').textContent = why;
-  let diag = 'v0.13 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
+  let diag = 'v0.14 · ' + ((e && e.name) || '?') + (e && e.constraint ? ' on "' + e.constraint + '"' : '') + (e && e.message ? ' · ' + e.message : '');
   try{ const devs = await navigator.mediaDevices.enumerateDevices(); diag += ' · microphones found: ' + devs.filter(d => d.kind === 'audioinput').length; }catch(_){}
   diag += ' · ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,90);
   $('diag').textContent = diag;
@@ -642,7 +642,7 @@ function finish(res, sch){
   const secs = Math.round((Date.now() - sessionStart)/1000);
   if(secs >= 15){
     const log = store.get('log', []);
-    log.push({d: new Date().toISOString(), secs, bpm: sch.bpm, mode: sch.mode, color: res.color, pct: res.pct == null ? null : Math.round(res.pct*100)});
+    log.push({d: new Date().toISOString(), secs, bpm: sch.bpm, level: sch.level, mode: sch.mode, color: res.color, pct: res.pct == null ? null : Math.round(res.pct*100)});
     store.set('log', log.slice(-500));
   }
   renderWeek(); renderHeader(); renderLevels();
@@ -750,6 +750,6 @@ $('copyInfo').addEventListener('click', async () => { try{ await navigator.clipb
 renderHeader(); renderWeek(); renderLevels();
 }
 </script>
-<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.13</div>
+<div style="position:fixed;left:12px;bottom:8px;color:#cdb7a466;font-size:12px">v0.14</div>
 </body>
 </html>
